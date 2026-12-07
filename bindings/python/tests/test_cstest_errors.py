@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 from cstest.cstest import TestFile
-from conftest import FailedTestFile, yaml_test_params
+from conftest import iter_yaml_file_results
 
 FIXTURE_DIR = Path(__file__).parents[3] / "suite" / "cstest" / "test"
 
@@ -60,9 +60,8 @@ def test_unused_option(caplog):
 
 
 def test_unparsable_file_param():
-    # Files which can't be parsed must become a failing test parameter.
-    params = yaml_test_params([FIXTURE_DIR / "empty_test_file.yaml"])
-    assert len(params) == 1
-    failed = params[0].values[0]
-    assert isinstance(failed, FailedTestFile)
-    assert "Empty file" in failed.check()[0]
+    # Files which can't be parsed must be reported as a failing result.
+    results = list(iter_yaml_file_results(FIXTURE_DIR / "empty_test_file.yaml"))
+    assert len(results) == 1
+    _, errors = results[0]
+    assert "Empty file" in errors[0]

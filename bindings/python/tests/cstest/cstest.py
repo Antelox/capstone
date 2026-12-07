@@ -202,8 +202,9 @@ class TestFile:
 
     def __init__(self, tfile_path: Path):
         self.path = tfile_path
-        with open(tfile_path) as f:
-            self.content = yaml.safe_load(f)
+        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        with open(tfile_path, "rb") as f:
+            self.content = yaml.load(f, Loader=loader)
         if not self.content:
             raise ValueError("Empty file")
         if "test_cases" not in self.content:

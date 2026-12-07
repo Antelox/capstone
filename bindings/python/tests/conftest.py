@@ -11,53 +11,21 @@ import pytest
 from cstest.cstest import TestFile
 
 
-class FailedTestFile:
-    """Stand-in for a yaml file which could not be parsed.
-    Always fails with the parse error so pytest reports it as a failure."""
+def iter_yaml_file_results(ypath: Path):
+    """Runs all non-skipped test cases of a yaml test file.
 
-    def __init__(self, path: Path, error: Exception):
-        self.path = path
-        self.error = error
-
-    def check(self) -> list[str]:
-        return [f"{self.path}: {self.error}"]
-
-
-def yaml_test_params(yaml_paths) -> list:
-    """Builds the pytest.param list for all test cases of the given yaml files."""
-    params = []
-    for ypath in sorted(yaml_paths):
-        try:
-            test_file = TestFile(ypath)
-        except Exception as e:
-            marks = []
-            if "negative" in ypath.parts:
-                # Test files which must fail. A pass fails the run (strict).
-                marks.append(
-                    pytest.mark.xfail(reason="negative test file", strict=True)
-                )
-            params.append(
-                pytest.param(
-                    FailedTestFile(ypath, e),
-                    marks=marks,
-                    id=f"{ypath.name}::invalid",
-                )
-            )
+    Yields (label, errors) tuples, one per test case. If the file can't
+    be parsed a single (file name, errors) entry is yielded instead."""
+    try:
+        test_file = TestFile(ypath)
+    except Exception as e:
+        yield ypath.name, [str(e)]
+        return
+    for i, tc in enumerate(test_file.test_cases):
+        if tc.skip:
             continue
-        seen = set()
-        for i, tc in enumerate(test_file.test_cases):
-            name = tc.name or f"test_case_{i}"
-            if name in seen:
-                name = f"{name}_{i}"
-            seen.add(name)
-            marks = [pytest.mark.skip(reason=tc.skip_reason)] if tc.skip else []
-            if "negative" in ypath.parts:
-                # Test cases which must fail. A pass fails the run (strict).
-                marks.append(
-                    pytest.mark.xfail(reason="negative test case", strict=True)
-                )
-            params.append(pytest.param(tc, marks=marks, id=f"{ypath.name}::{name}"))
-    return params
+        name = tc.name or f"test_case_{i}"
+        yield name, tc.check()
 
 
 def find_yaml_files(paths) -> list[Path]:
@@ -83,20 +51,22 @@ def pytest_addoption(parser):
 
 
 @pytest.fixture
-def cstest_case(request):
-    """A single test case of a cstest yaml test file."""
+def cstest_file(request):
+    """A yaml cstest test file."""
     return request.param
 
 
 def pytest_generate_tests(metafunc):
-    """Parametrizes tests using the 'cstest_case' fixture with one test
-    per yaml test case. The yaml files are searched in all files and
+    """Parametrizes tests using the 'cstest_file' fixture with one test
+    per yaml test file. The yaml files are searched in all files and
     directories passed on the command line. If none are given, the
     'cstest_yaml_dirs' ini option is used instead."""
-    if "cstest_case" not in metafunc.fixturenames:
+    if "cstest_file" not in metafunc.fixturenames:
         return
     yaml_files = find_yaml_files(metafunc.config.args)
     if not yaml_files:
         yaml_files = find_yaml_files(metafunc.config.getini("cstest_yaml_dirs"))
-    params = yaml_test_params(yaml_files)
-    metafunc.parametrize("cstest_case", params, indirect=True)
+    params = [
+        pytest.param(ypath, id=ypath.as_posix()) for ypath in sorted(set(yaml_files))
+    ]
+    metafunc.parametrize("cstest_file", params, indirect=True)
