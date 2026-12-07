@@ -44,32 +44,40 @@ jobs:
       matrix:
         include:
           # NOTE: Making this to parallelize and speed up workflow
-          # i686 - manylinux
-          - { os: ubuntu-latest, arch: i686, cibw_build: 'cp*-manylinux*', cibw_skip: '' }
-          # i686 - musllinux
-          - { os: ubuntu-latest, arch: i686, cibw_build: 'cp*-musllinux*', cibw_skip: '' }
+          # i686 - manylinux (QEMU: smoke tests only)
+          - { os: ubuntu-latest, arch: i686, cibw_build: 'cp*-manylinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/X86' }
+          # i686 - musllinux (QEMU: smoke tests only)
+          - { os: ubuntu-latest, arch: i686, cibw_build: 'cp*-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/X86' }
           # x86_64 - manylinux
-          - { os: ubuntu-latest, arch: x86_64, cibw_build: 'cp*-manylinux*', cibw_skip: '' }
+          - { os: ubuntu-latest, arch: x86_64, cibw_build: 'cp*-manylinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests' }
           # x86_64 - musllinux
-          - { os: ubuntu-latest, arch: x86_64, cibw_build: 'cp*-musllinux*', cibw_skip: '' }
+          - { os: ubuntu-latest, arch: x86_64, cibw_build: 'cp*-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests' }
           # aarch64 - manylinux
-          - { os: ubuntu-24.04-arm, arch: aarch64, cibw_build: 'cp*-manylinux*', cibw_skip: '' }
+          - { os: ubuntu-24.04-arm, arch: aarch64, cibw_build: 'cp*-manylinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests' }
           # aarch64 - musllinux
-          - { os: ubuntu-24.04-arm, arch: aarch64, cibw_build: 'cp*-musllinux*', cibw_skip: '' }
-          # riscv64 - manylinux
-          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp*-manylinux*', cibw_skip: '' }
-          # riscv64 - musllinux
-          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp*-musllinux*', cibw_skip: '' }
+          - { os: ubuntu-24.04-arm, arch: aarch64, cibw_build: 'cp*-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests' }
+          # riscv64 - one job per Python version (QEMU builds are slow).
+          # Each job builds both manylinux and musllinux wheels for its
+          # Python version and runs the smoke tests only.
+          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp39-manylinux* cp39-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/RISCV' }
+          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp310-manylinux* cp310-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/RISCV' }
+          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp311-manylinux* cp311-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/RISCV' }
+          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp312-manylinux* cp312-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/RISCV' }
+          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp313-manylinux* cp313-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/RISCV' }
+          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp314-manylinux* cp314-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/RISCV' }
+          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp314t-manylinux* cp314t-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/RISCV' }
+          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp315-manylinux* cp315-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/RISCV' }
+          - { os: ubuntu-latest, arch: riscv64, cibw_build: 'cp315t-manylinux* cp315t-musllinux*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests {project}/tests/MC/RISCV' }
           # macos - x86_64
-          - { os: macos-15-intel, arch: x86_64, cibw_build: 'cp*', cibw_skip: '' }
+          - { os: macos-15-intel, arch: x86_64, cibw_build: 'cp*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests' }
           # macos - arm64
-          - { os: macos-latest, arch: arm64, cibw_build: 'cp*', cibw_skip: '' }
+          - { os: macos-latest, arch: arm64, cibw_build: 'cp*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests' }
           # windows - amd64
-          - { os: windows-latest, arch: AMD64, cibw_build: 'cp*', cibw_skip: '' }
+          - { os: windows-latest, arch: AMD64, cibw_build: 'cp*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests' }
           # windows - x86
-          - { os: windows-latest, arch: x86, cibw_build: 'cp*', cibw_skip: '' }
+          - { os: windows-latest, arch: x86, cibw_build: 'cp*', cibw_skip: '', cibw_test: '{project}/bindings/python/tests' }
           # windows - arm64
-          - { os: windows-11-arm, arch: ARM64, cibw_build: 'cp*', cibw_skip: '*38* *39* *310*' }
+          - { os: windows-11-arm, arch: ARM64, cibw_build: 'cp*', cibw_skip: '*38* *39* *310*', cibw_test: '{project}/bindings/python/tests' }
 
     steps:
       - uses: actions/checkout@v7
@@ -125,7 +133,7 @@ jobs:
           CIBW_TEST_SKIP: "cp38-macosx_*:arm64"
           CIBW_TEST_COMMAND: >
             python -m pip install pytest pytest-xdist pyyaml &&
-            python -m pytest -n auto --dist worksteal {project}/bindings/python/tests
+            python -m pytest -n auto --dist worksteal ${{ matrix.cibw_test }}
         with:
           package-dir: bindings/python
           output-dir: wheelhouse
